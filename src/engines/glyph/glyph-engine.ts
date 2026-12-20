@@ -35,7 +35,7 @@ function line(p0: [number, number], p1: [number, number]): Point[] {
 
 // Lowercase glyphs (control points, not final curve points).
 // Each glyph advances the pen by ~40 units horizontally.
-const GLYPHS: Record<string, Glyph> = {
+export const GLYPHS: Record<string, Glyph> = {
   ' ': [], // space: no stroke
 
   a: curve([10, 50], [10, 40], [22, 35]).concat(curve([22, 35], [34, 35], [42, 42])).concat(curve([42, 42], [42, 55], [32, 58])),

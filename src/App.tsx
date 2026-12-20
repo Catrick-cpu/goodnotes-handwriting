@@ -12,6 +12,7 @@ import { LayoutPanel } from './components/LayoutPanel';
 import { TextEditor } from './components/TextEditor';
 import { CanvasPreview } from './components/CanvasPreview';
 import { ExportButton } from './components/ExportButton';
+import { GlyphEditor } from './components/GlyphEditor';
 import { useDocument } from './hooks/useDocument';
 
 export default function App() {
@@ -60,6 +61,10 @@ export default function App() {
               className="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm
                 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
             />
+          </div>
+
+          <div className="bg-white rounded-xl shadow-sm p-5 border border-gray-200">
+            <GlyphEditor />
           </div>
         </div>
 
