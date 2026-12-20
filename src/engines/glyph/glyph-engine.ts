@@ -66,6 +66,35 @@ export const GLYPHS: Record<string, Glyph> = {
   z: curve([10, 36], [24, 36], [38, 36]).concat(curve([10, 50], [24, 50], [38, 50])),
 };
 
+/** Replace every glyph's stroke width with `w` (keeps geometry, changes boldness). */
+function setWidth(glyphs: Record<string, Glyph>, w: number): Record<string, Glyph> {
+  const out: Record<string, Glyph> = {};
+  for (const [ch, pts] of Object.entries(glyphs)) {
+    out[ch] = pts.map(([x, y]) => [x, y, w]);
+  }
+  return out;
+}
+
+/**
+ * Premade handwriting styles. Each style is a complete char → control-point map.
+ * Users pick one in the UI; it's applied to all text on the page.
+ *
+ * - Casual: the original handwriting (width 2.0)
+ * - Neat Print: thinner, cleaner strokes (width 1.8)
+ * - Light Pencil: delicate, thin strokes (width 1.4)
+ * - Bold Marker: thick, heavy strokes (width 3.2)
+ */
+export const HANDWRITING_STYLES: Record<string, { label: string; glyphs: Record<string, Glyph> }> = {
+  casual: { label: 'Casual', glyphs: GLYPHS },
+  neat: { label: 'Neat Print', glyphs: setWidth(GLYPHS, 1.8) },
+  pencil: { label: 'Light Pencil', glyphs: setWidth(GLYPHS, 1.4) },
+  marker: { label: 'Bold Marker', glyphs: setWidth(GLYPHS, 3.2) },
+};
+
+export type HandwritingStyle = keyof typeof HANDWRITING_STYLES;
+
+export const DEFAULT_HANDWRITING_STYLE: HandwritingStyle = 'casual';
+
 export interface TextToStrokesOptions {
   fontSize?: number;      // canvas units per line height (default 60)
   lineHeight?: number;    // vertical advance per line (default 75)
@@ -91,7 +120,8 @@ export const DEFAULT_TEXT_OPTIONS: Required<TextToStrokesOptions> = {
  */
 export function textToStrokes(
   text: string,
-  opts: Partial<TextToStrokesOptions> = {}
+  opts: Partial<TextToStrokesOptions> = {},
+  glyphs: Record<string, Glyph> = GLYPHS
 ): Point[][] {
   const o = { ...DEFAULT_TEXT_OPTIONS, ...opts };
   const lineStrokes: Point[][] = [];
@@ -108,7 +138,7 @@ export function textToStrokes(
       y += o.lineHeight;
       continue;
     }
-    const glyph = ch in GLYPHS ? GLYPHS[ch] : undefined;
+    const glyph = ch in glyphs ? glyphs[ch] : undefined;
     if (!glyph || glyph.length === 0) {
       // unknown char / space: advance only
       x += o.letterSpacing;
@@ -126,12 +156,15 @@ export function textToStrokes(
 
 /**
  * Convert text to GoodStroke[] (one stroke per line) ready for the GoodNotes writer.
+ * `style` selects which premade handwriting glyph set to render.
  */
 export function textToGoodStrokes(
   text: string,
-  opts: Partial<TextToStrokesOptions> = {}
+  opts: Partial<TextToStrokesOptions> = {},
+  style: HandwritingStyle = DEFAULT_HANDWRITING_STYLE
 ): GoodStroke[] {
-  const lines = textToStrokes(text, opts);
+  const glyphs = HANDWRITING_STYLES[style]!.glyphs;
+  const lines = textToStrokes(text, opts, glyphs);
   return lines.map((pts) => ({
     points: pts,
     color: DEFAULT_TEXT_OPTIONS.color,

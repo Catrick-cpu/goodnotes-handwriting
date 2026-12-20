@@ -13,7 +13,11 @@ import {
   PAGE_SIZES,
 } from '../engines/goodnotes/types';
 import { createPage, writeGoodNotesDocument } from '../engines/goodnotes/writer';
-import { textToGoodStrokes } from '../engines/glyph/glyph-engine';
+import {
+  textToGoodStrokes,
+  DEFAULT_HANDWRITING_STYLE,
+  type HandwritingStyle,
+} from '../engines/glyph/glyph-engine';
 
 export interface DocumentState {
   pages: GoodPage[];
@@ -33,6 +37,7 @@ function pageDims(size: keyof typeof PAGE_SIZES): { width: number; height: numbe
 export function useDocument() {
   const [title, setTitle] = useState<string>('Handwritten Note');
   const [pageSize, setPageSize] = useState<keyof typeof PAGE_SIZES>(DEFAULT_PAGE_SIZE);
+  const [handwritingStyle, setHandwritingStyle] = useState<HandwritingStyle>(DEFAULT_HANDWRITING_STYLE);
   const [activePageIndex, setActivePageIndex] = useState<number>(0);
   const initialDims = pageDims(DEFAULT_PAGE_SIZE);
   const [pages, setPages] = useState<GoodPage[]>([
@@ -45,7 +50,7 @@ export function useDocument() {
       const strokes = textToGoodStrokes(text, {
         xOffset: 40,
         yOffset: 60,
-      });
+      }, handwritingStyle);
       setPages((prev) => {
         const next = [...prev];
         const page = { ...next[pageIndex]!, strokes };
@@ -53,7 +58,7 @@ export function useDocument() {
         return next;
       });
     },
-    [activePageIndex]
+    [activePageIndex, handwritingStyle]
   );
 
   /** Append a blank page. */
@@ -95,6 +100,8 @@ export function useDocument() {
     setActivePageIndex,
     pageSize,
     setPageSize,
+    handwritingStyle,
+    setHandwritingStyle,
     setPageText,
     addPage,
     changePageSize,
