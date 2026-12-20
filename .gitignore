@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.env
+# TypeScript emit artifacts (we use noEmit; vite handles bundling)
+src/**/*.js
+src/**/*.js.map
+.vite/

@@ -24,8 +24,8 @@ const HASH_MASK = HASH_SIZE - 1;
 
 function hash4(data: Uint8Array, i: number): number {
   return (
-    ((data[i] << 8) | data[i + 1]) ^
-    (((data[i + 2] << 8) | data[i + 3]) * 2654435761)
+    ((data[i]! << 8) | data[i + 1]!) ^
+    (((data[i + 2]! << 8) | data[i + 3]!) * 2654435761)
   ) & HASH_MASK;
 }
 
@@ -45,7 +45,7 @@ function lz4BlockCompress(input: Uint8Array): Uint8Array | null {
 
   while (i < n - MIN_MATCH + 1) {
     const h = hash4(input, i);
-    const prev = hashTable[h];
+    const prev = hashTable[h]!;
     hashTable[h] = i;
 
     if (prev < 0 || i - prev > 65535 || !matchAt(input, prev, i)) {
@@ -126,7 +126,7 @@ function emitLiteral(output: number[], input: Uint8Array, anchor: number, len: n
     output.push(litLen << 4);
   }
   for (let j = 0; j < len; j++) {
-    output.push(input[anchor + j]);
+    output.push(input[anchor + j]!);
   }
 }
 

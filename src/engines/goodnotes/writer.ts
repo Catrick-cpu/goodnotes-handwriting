@@ -22,10 +22,9 @@ import {
 } from './types';
 import { serializeMessage, lengthDelimitedRecord, writeStringField } from './protobuf';
 import { appleLZ4Encode } from './lz4';
-import { encodeTPLUniform, strokesToTPLNodes, TPLNode } from './tpl';
+import { encodeTPLUniform, strokesToTPLNodes } from './tpl';
 import { writeZip } from './zip';
 
-const KIND_STROKE = 7;
 const OBJECT_CLASS_INK = 24; // f16 im Header: 24 = ink/shape
 
 /**
@@ -34,8 +33,8 @@ const OBJECT_CLASS_INK = 24; // f16 im Header: 24 = ink/shape
 function generateUUID(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   // Version 4
-  bytes[6] = (bytes[6] & 0x0f) | 0x40;
-  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  bytes[6]! = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8]! = (bytes[8]! & 0x3f) | 0x80;
   const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
   return `${hex.substr(0, 8)}-${hex.substr(8, 4)}-${hex.substr(12, 4)}-${hex.substr(16, 4)}-${hex.substr(20, 12)}`;
 }
@@ -48,7 +47,7 @@ function encodeRGBAFixed32(color: [number, number, number, number]): Uint8Array 
   const parts: Uint8Array[] = [];
   const buf = new ArrayBuffer(4);
   const dv = new DataView(buf);
-  for (const [field, val] of [[1, r], [2, g], [3, b], [4, a]]) {
+  for (const [, val] of [[1, r], [2, g], [3, b], [4, a]] as [number, number][]) {
     dv.setFloat32(0, val, true);
     parts.push(new Uint8Array(buf));
   }
@@ -60,7 +59,7 @@ function encodeRGBAFixed32(color: [number, number, number, number]): Uint8Array 
     const keyBytes = writeVarint(key);
     const part = new Uint8Array(keyBytes.length + 4);
     part.set(keyBytes, 0);
-    part.set(parts[i], keyBytes.length);
+    part.set(parts[i]!, keyBytes.length);
     result.push(part);
   }
   const total = result.reduce((s, p) => s + p.length, 0);
@@ -298,7 +297,7 @@ function encodeIndexEvents(pages: GoodPage[]): Uint8Array {
   const records: Uint8Array[] = [];
 
   for (let i = 0; i < pages.length; i++) {
-    const page = pages[i];
+    const page = pages[i]!;
     const layerUUID = generateUUID();
     const positionKey = `P${String(i).padStart(4, '0')}`;
 
@@ -306,10 +305,6 @@ function encodeIndexEvents(pages: GoodPage[]): Uint8Array {
     // f2 = page UUID
     // f3 = layer UUID
     // f4 = position key
-    const pageIdBytes = new TextEncoder().encode(page.id);
-    const layerIdBytes = new TextEncoder().encode(layerUUID);
-    const posKeyBytes = new TextEncoder().encode(positionKey);
-
     const inner: Uint8Array[] = [];
     inner.push(writeStringField(2, page.id));
     inner.push(writeStringField(3, layerUUID));
@@ -392,12 +387,11 @@ function createBlankPaperPDF(width: number, height: number): Uint8Array {
  * GoodNotes-Stiftstriche, einzeln auswählbar und bearbeitbar.
  */
 export async function writeGoodNotesDocument(doc: GoodDocument): Promise<Uint8Array> {
-  const documentId = doc.id ?? generateUUID();
-  const pages: GoodPage[] = doc.pages.map((p, i) => ({
+  const pages: GoodPage[] = doc.pages.map((p) => ({
     ...p,
     id: p.id ?? generateUUID(),
-    width: p.width || PAGE_SIZES.A4.width,
-    height: p.height || PAGE_SIZES.A4.height,
+    width: p.width || PAGE_SIZES['A4']!.width,
+    height: p.height || PAGE_SIZES['A4']!.height,
     paperType: p.paperType ?? 'blank',
   }));
 
@@ -450,8 +444,8 @@ export function createStroke(
  * Hilfsfunktion: Erzeugt eine leere GoodPage.
  */
 export function createPage(
-  width: number = PAGE_SIZES.A4.width,
-  height: number = PAGE_SIZES.A4.height,
+  width: number = PAGE_SIZES['A4']!.width,
+  height: number = PAGE_SIZES['A4']!.height,
   id?: string
 ): GoodPage {
   return {

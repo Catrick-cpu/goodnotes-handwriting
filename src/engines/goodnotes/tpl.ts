@@ -37,7 +37,7 @@ function writeStringASCII(view: DataView, offset: number, str: string): number {
   const enc = new TextEncoder();
   const bytes = enc.encode(str);
   for (let i = 0; i < bytes.length; i++) {
-    view.setUint8(offset + i, bytes[i]);
+    view.setUint8(offset + i, bytes[i]!);
   }
   return bytes.length;
 }
@@ -134,7 +134,7 @@ export function encodeTPLUniform(nodes: TPLNode[]): Uint8Array {
   const enc = new TextEncoder();
   const magicBytes = enc.encode('tpl\0');
   for (let i = 0; i < magicBytes.length; i++) {
-    view.setUint8(offset + i, magicBytes[i]);
+    view.setUint8(offset + i, magicBytes[i]!);
   }
   offset += 4;
 
@@ -219,11 +219,12 @@ export function strokesToTPLNodes(points: Array<[number, number, number]>): TPLN
   const nodes: TPLNode[] = [];
 
   // Erster Punkt ist ein Move
+  const first = points[0]!;
   nodes.push({
     isMove: true,
-    x: points[0][0],
-    y: points[0][1],
-    width: points[0][2],
+    x: first[0],
+    y: first[1],
+    width: first[2],
   });
 
   // Für jedes folgende Punktpaar: Quadratisch-Bézier von letztem Punkt
@@ -233,8 +234,8 @@ export function strokesToTPLNodes(points: Array<[number, number, number]>): TPLN
   // jedes Punktpaar als (Kontrolle = aktueller Punkt, Ende = nächster Punkt)
   // behandeln und den Mittelpunkt als tatsächlichen Kurvenpunkt nutzen.
   for (let i = 1; i < points.length; i++) {
-    const prev = points[i - 1];
-    const curr = points[i];
+    const prev = points[i - 1]!;
+    const curr = points[i]!;
 
     // Midpoint zwischen prev und curr als tatsächliches Segment-Ende
     const mx = (prev[0] + curr[0]) / 2;
